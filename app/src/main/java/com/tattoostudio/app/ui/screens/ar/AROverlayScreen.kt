@@ -2,7 +2,6 @@ package com.tattoostudio.app.ui.screens.ar
 
 import android.Manifest
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -10,6 +9,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.*
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,7 +26,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
@@ -34,16 +33,13 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
-import coil.compose.rememberAsyncImagePainter
 import com.tattoostudio.app.ui.theme.*
 import com.tattoostudio.app.viewmodel.TattooViewModel
-import kotlinx.coroutines.launch
 import java.io.InputStream
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -55,9 +51,7 @@ fun AROverlayScreen(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val scope = rememberCoroutineScope()
 
-    // AR transform state
     var offsetX by remember { mutableFloatStateOf(0f) }
     var offsetY by remember { mutableFloatStateOf(0f) }
     var scale by remember { mutableFloatStateOf(1f) }
@@ -65,32 +59,25 @@ fun AROverlayScreen(
     var transparency by remember { mutableFloatStateOf(0.6f) }
     var tintColor by remember { mutableStateOf(Color.Black) }
 
-    // Drawing state
     var isDrawingMode by remember { mutableStateOf(false) }
     var drawColor by remember { mutableStateOf(AmberGold) }
     var drawStrokeWidth by remember { mutableFloatStateOf(4f) }
     val strokes = remember { mutableStateListOf<StrokeData>() }
     var currentStroke by remember { mutableStateOf<List<Offset>>(emptyList()) }
 
-    // Tattoo image
     var tattooImageUri by remember { mutableStateOf("") }
     var tattooTitle by remember { mutableStateOf("") }
     var tattooBitmap by remember { mutableStateOf<ImageBitmap?>(null) }
     var tattooAspectRatio by remember { mutableFloatStateOf(1f) }
 
-    // UI state
     var showControls by remember { mutableStateOf(true) }
-    var showColorPicker by remember { mutableStateOf(false) }
     val canvasSize = remember { mutableStateOf(Pair(0f, 0f)) }
 
-    // Load tattoo
     LaunchedEffect(tattooId) {
         val tattoo = com.tattoostudio.app.TattooApp.instance.database.tattooDao().getTattooById(tattooId)
         tattoo?.let {
             tattooImageUri = it.imageUri
             tattooTitle = it.title
-
-            // Load bitmap and get aspect ratio
             try {
                 val inputStream: InputStream? = context.contentResolver.openInputStream(Uri.parse(it.imageUri))
                 val bmp = BitmapFactory.decodeStream(inputStream)
@@ -103,7 +90,6 @@ fun AROverlayScreen(
         }
     }
 
-    // Camera permission
     var hasCameraPermission by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
@@ -183,7 +169,7 @@ fun AROverlayScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .pointerInput(Unit) {
-                    detectTransformGestures { centroid, pan, zoom, rotationDelta ->
+                    detectTransformGestures { _, pan, zoom, rotationDelta ->
                         if (!isDrawingMode) {
                             offsetX += pan.x
                             offsetY += pan.y
@@ -196,7 +182,6 @@ fun AROverlayScreen(
         ) {
             canvasSize.value = Pair(size.width, size.height)
 
-            // Draw the tattoo image with transformations
             tattooBitmap?.let { bmp ->
                 val displayWidth = size.width * 0.7f
                 val displayHeight = displayWidth / tattooAspectRatio
@@ -208,7 +193,6 @@ fun AROverlayScreen(
                     rotate(rotation)
                     scale(scale, scale, Offset.Zero)
                 }) {
-                    // Draw image with transparency
                     drawImage(
                         image = bmp,
                         dstOffset = androidx.compose.ui.unit.IntOffset(
@@ -222,8 +206,6 @@ fun AROverlayScreen(
                         alpha = transparency,
                         colorFilter = ColorFilter.tint(tintColor, BlendMode.Multiply)
                     )
-
-                    // Draw border
                     drawRect(
                         color = AmberGold.copy(alpha = 0.5f),
                         topLeft = Offset(-displayWidth / 2, -displayHeight / 2),
@@ -233,7 +215,6 @@ fun AROverlayScreen(
                 }
             }
 
-            // Draw freehand strokes
             strokes.forEach { strokeData ->
                 if (strokeData.points.size >= 2) {
                     val path = Path().apply {
@@ -254,7 +235,6 @@ fun AROverlayScreen(
                 }
             }
 
-            // Current stroke preview
             if (currentStroke.size >= 2) {
                 val path = Path().apply {
                     moveTo(currentStroke.first().x, currentStroke.first().y)
@@ -274,9 +254,9 @@ fun AROverlayScreen(
             }
         }
 
-        // Drawing mode overlay - capture pointer events
+        // Drawing mode overlay - capture pointer events via Box
         if (isDrawingMode) {
-            androidx.compose.foundation.Canvas(
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .pointerInput(Unit) {
@@ -341,7 +321,6 @@ fun AROverlayScreen(
             Column(
                 modifier = Modifier.align(Alignment.BottomCenter)
             ) {
-                // Color palette + tools if drawing mode
                 AnimatedVisibility(visible = isDrawingMode) {
                     Card(
                         modifier = Modifier
@@ -353,7 +332,6 @@ fun AROverlayScreen(
                         )
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
-                            // Color row
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceEvenly
@@ -379,7 +357,6 @@ fun AROverlayScreen(
                                 }
                             }
                             Spacer(Modifier.height(8.dp))
-                            // Stroke width
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -406,7 +383,6 @@ fun AROverlayScreen(
                     }
                 }
 
-                // Main control bar
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -455,7 +431,6 @@ fun AROverlayScreen(
                     }
                 }
 
-                // Transparency slider row
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()

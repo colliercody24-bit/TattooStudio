@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -79,7 +80,6 @@ fun AddEditCustomerScreen(
             .fillMaxSize()
             .background(InkBlack)
     ) {
-        // Top bar
         TopAppBar(
             title = {
                 Text(
@@ -106,7 +106,6 @@ fun AddEditCustomerScreen(
                 .padding(horizontal = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Photo picker
             Box(
                 modifier = Modifier
                     .size(100.dp)
@@ -144,7 +143,6 @@ fun AddEditCustomerScreen(
 
             Spacer(Modifier.height(24.dp))
 
-            // Form fields
             OutlinedTextField(
                 value = fullName,
                 onValueChange = { fullName = it },
@@ -212,7 +210,6 @@ fun AddEditCustomerScreen(
 
             Spacer(Modifier.height(32.dp))
 
-            // Save button
             Button(
                 onClick = {
                     if (fullName.isNotBlank()) {

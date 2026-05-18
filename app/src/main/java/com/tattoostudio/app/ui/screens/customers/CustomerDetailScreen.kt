@@ -1,6 +1,6 @@
 package com.tattoostudio.app.ui.screens.customers
 
-import androidx.compose.animation.*
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.tattoostudio.app.data.db.entities.Customer
@@ -61,7 +62,6 @@ fun CustomerDetailScreen(
             .fillMaxSize()
             .background(InkBlack)
     ) {
-        // Top bar
         TopAppBar(
             title = { Text(customer?.fullName ?: "", color = TextPrimary) },
             navigationIcon = {
@@ -81,7 +81,6 @@ fun CustomerDetailScreen(
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
         )
 
-        // Customer header card
         customer?.let { cust ->
             Card(
                 modifier = Modifier
@@ -158,17 +157,21 @@ fun CustomerDetailScreen(
 
         Spacer(Modifier.height(16.dp))
 
-        // Tab row
         TabRow(
             selectedTabIndex = selectedTab,
             containerColor = Color.Transparent,
             contentColor = AmberGold,
             divider = { HorizontalDivider(color = InkBorder, thickness = 0.5.dp) },
             indicator = { tabPositions ->
-                TabRowDefaults.SecondaryIndicator(
-                    modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
-                    height = 3.dp,
-                    color = AmberGold
+                val currentTabPosition = tabPositions[selectedTab]
+                val indicatorOffset by animateDpAsState(currentTabPosition.left)
+                val indicatorWidth by animateDpAsState(currentTabPosition.width)
+                Box(
+                    Modifier
+                        .offset(x = indicatorOffset)
+                        .width(indicatorWidth)
+                        .height(3.dp)
+                        .background(AmberGold)
                 )
             }
         ) {
@@ -187,7 +190,6 @@ fun CustomerDetailScreen(
             }
         }
 
-        // Content
         when (selectedTab) {
             0 -> TattoosTab(
                 tattoos = tattoos,
@@ -261,7 +263,7 @@ private fun TattoosTab(
                 TattooCard(
                     tattoo = tattoo,
                     onTap = { onTattooClick(tattoo.id) },
-                    onEdit = { /* TODO: edit tattoo */ },
+                    onEdit = { },
                     onDelete = { tattooViewModel.deleteTattoo(tattoo) },
                     onARPreview = { onARPreview(tattoo.id) }
                 )

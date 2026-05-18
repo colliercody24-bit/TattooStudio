@@ -45,7 +45,6 @@ fun AddAppointmentScreen(
             confirmButton = {
                 TextButton(onClick = {
                     datePickerState.selectedDateMillis?.let { millis ->
-                        // Keep time, change date
                         val cal = Calendar.getInstance().apply {
                             timeInMillis = selectedDate
                         }
@@ -73,33 +72,38 @@ fun AddAppointmentScreen(
     }
 
     if (showTimePicker) {
+        val cal = Calendar.getInstance().apply { timeInMillis = selectedDate }
         val timePickerState = rememberTimePickerState(
-            initialHour = Calendar.getInstance().apply { timeInMillis = selectedDate }
-                .get(Calendar.HOUR_OF_DAY),
-            initialMinute = Calendar.getInstance().apply { timeInMillis = selectedDate }
-                .get(Calendar.MINUTE),
+            initialHour = cal.get(Calendar.HOUR_OF_DAY),
+            initialMinute = cal.get(Calendar.MINUTE),
             is24Hour = false
         )
-        TimePickerDialog(
-            onDismiss = { showTimePicker = false },
-            onConfirm = {
-                val cal = Calendar.getInstance().apply { timeInMillis = selectedDate }
-                cal.set(Calendar.HOUR_OF_DAY, timePickerState.hour)
-                cal.set(Calendar.MINUTE, timePickerState.minute)
-                selectedDate = cal.timeInMillis
-                showTimePicker = false
+
+        AlertDialog(
+            onDismissRequest = { showTimePicker = false },
+            title = { Text("Select Time", color = TextPrimary) },
+            text = {
+                TimePicker(state = timePickerState)
             },
-            colors = TimePickerDefaults.colors(
-                clockDialColor = InkCard,
-                clockDialSelectedContentColor = AmberGold,
-                clockDialUnselectedContentColor = TextSecondary,
-                selectorColor = AmberGold,
-                timeSelectorSelectedContainerColor = AmberGold.copy(alpha = 0.2f),
-                timeSelectorUnselectedContainerColor = InkSlate
-            )
-        ) {
-            TimePicker(state = timePickerState)
-        }
+            confirmButton = {
+                TextButton(onClick = {
+                    val newCal = Calendar.getInstance().apply { timeInMillis = selectedDate }
+                    newCal.set(Calendar.HOUR_OF_DAY, timePickerState.hour)
+                    newCal.set(Calendar.MINUTE, timePickerState.minute)
+                    selectedDate = newCal.timeInMillis
+                    showTimePicker = false
+                }) {
+                    Text("OK", color = AmberGold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTimePicker = false }) {
+                    Text("Cancel", color = TextMuted)
+                }
+            },
+            containerColor = InkCard,
+            tonalElevation = 4.dp
+        )
     }
 
     Column(
@@ -130,7 +134,6 @@ fun AddAppointmentScreen(
         ) {
             Spacer(Modifier.height(16.dp))
 
-            // Date picker
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
@@ -158,7 +161,6 @@ fun AddAppointmentScreen(
 
             Spacer(Modifier.height(12.dp))
 
-            // Time picker
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
@@ -186,7 +188,6 @@ fun AddAppointmentScreen(
 
             Spacer(Modifier.height(20.dp))
 
-            // Duration
             OutlinedTextField(
                 value = durationMinutes,
                 onValueChange = { durationMinutes = it.filter { c -> c.isDigit() } },
