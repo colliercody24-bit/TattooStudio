@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Needle -->
+    <path
+        android:fillColor="#FFD4A745"
+        android:pathData="M54,28 L56,72 L52,72 Z" />
+
+    <!-- Ink drops -->
+    <path
+        android:fillColor="#FFD4A745"
+        android:pathData="M40,76 Q40,72 44,72 Q48,72 48,76 Q48,82 44,84 Q40,82 40,76 Z" />
+
+    <path
+        android:fillColor="#FFC62828"
+        android:pathData="M58,78 Q58,74 62,74 Q66,74 66,78 Q66,84 62,86 Q58,84 58,78 Z" />
+
+    <path
+        android:fillColor="#FFD4A745"
+        android:pathData="M50,80 Q50,77 53,77 Q56,77 56,80 Q56,84 53,85 Q50,84 50,80 Z" />
+
+    <!-- Circle ring -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,32m-22,0a22,22 0,1 1,44 0a22,22 0,1 1,-44 0"
+        android:strokeColor="#FFD4A745"
+        android:strokeWidth="2" />
+</vector>
